@@ -1,0 +1,119 @@
+---
+title: "BFSP 2025"
+format: html
+code-tools: true
+code-fold: true
+---
+
+## About
+
+This page generates visualizations about the 2025 Black Forest Star Party (BFSP) registrations.
+
+## Setup
+
+Load R packages required for this workflow.
+
+```{r}
+suppressPackageStartupMessages(library("ggplot2"))
+suppressPackageStartupMessages(library("dplyr"))
+suppressPackageStartupMessages(library("tidyr"))
+suppressPackageStartupMessages(library("googledrive"))
+suppressPackageStartupMessages(library("googlesheets4"))
+suppressPackageStartupMessages(library("readr"))
+suppressPackageStartupMessages(library("gt"))
+suppressPackageStartupMessages(library(sf))
+suppressPackageStartupMessages(library(rnaturalearth))
+suppressPackageStartupMessages(library(rnaturalearthdata))
+suppressPackageStartupMessages(library(forcats))
+```
+
+## Gathering
+
+This section downloads the data from a Google Sheet.
+
+```{r}
+#| label: gather-data-from-google
+#| message: false
+#| echo: true
+if (!dir.exists('include/csv')) {
+  message("Creating missing `include/csv/`.")
+  dir.create("include/csv")
+}
+
+options(gargle_oauth_email = Sys.getenv("GMAIL_SURVEY"))
+googledrive::drive_auth()
+googledrive::drive_download(
+  "bfsp-2025-registration",
+  path = file.path("include/csv", "bfsp-2025-registrations.csv"),
+  type = "csv",
+  overwrite = TRUE
+)
+```
+
+Report the CSV as a data frame.
+
+```{r}
+bfsp_2025 <- readr::read_csv("include/csv/bfsp-2025-registrations.csv", show_col_types = FALSE)
+```
+
+
+## Visualize
+
+### Summary
+
+As of 2025-09-06, we have *n*=`r (n_regis <- sum(bfsp_2025$n))` registrations from *n*=`r (n_loc <- length(unique(bfsp_2025$region)))` U.S. states or countries.
+
+Of these, *n*=`r (n_pa <- bfsp_2025$n[bfsp_2025$abbrev == "pa"])` or `r round(n_pa/n_regis * 100, digits = 0)`% are from Pennsylvania.
+
+::: {.panel-tabset}
+
+## Bar chart
+
+```{r}
+bfsp_2025 |>
+  select(region, n) |>
+  mutate(region = fct_reorder(region, n)) |>
+  ggplot() +
+  aes(x = region, y = n) +
+  geom_col() +
+  ylab("") +
+  coord_flip()
+```
+
+## Table
+
+```{r}
+bfsp_2025 |>
+  select(region, n) |>
+  arrange(desc(n)) |>
+  gt() |>
+  gt::tab_header("BFSP 2025 Registrations")
+```
+
+:::
+
+### Map
+
+```{r}
+# Get states/provinces polygons
+states <- ne_states(country = c("united states of america"), returnclass = "sf")
+# Simplify names for matching
+states$region <- states$name
+map_data <- states %>%
+  left_join(bfsp_2025, by = "region")
+```
+
+```{r}
+#| label: bfsp-regist-map
+#| fig-cap: "U.S. States where BFSP 2025 attendees are traveling from. Hawaii is omitted for space reasons."
+ggplot(map_data) +
+  geom_sf(aes(fill = n), color = "white") +
+  scale_fill_viridis_c(option = "plasma", na.value = "gray90") +
+  theme_minimal() +
+  xlim(-125, -65) +
+  ylim(25, 50) +
+  theme(legend.position = "none") +
+  labs(title = "BFSP Attendance by State",
+       fill = "Number of Attendees")
+```
+
