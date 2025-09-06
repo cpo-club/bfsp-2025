@@ -1,0 +1,37 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "BFSP 2025",
+    "section": "",
+    "text": "This page generates visualizations about the 2025 Black Forest Star Party (BFSP) registrations."
+  },
+  {
+    "objectID": "index.html#about",
+    "href": "index.html#about",
+    "title": "BFSP 2025",
+    "section": "",
+    "text": "This page generates visualizations about the 2025 Black Forest Star Party (BFSP) registrations."
+  },
+  {
+    "objectID": "index.html#setup",
+    "href": "index.html#setup",
+    "title": "BFSP 2025",
+    "section": "Setup",
+    "text": "Setup\nLoad R packages required for this workflow.\n\n\nCode\nsuppressPackageStartupMessages(library(\"ggplot2\"))\nsuppressPackageStartupMessages(library(\"dplyr\"))\nsuppressPackageStartupMessages(library(\"tidyr\"))\nsuppressPackageStartupMessages(library(\"googledrive\"))\nsuppressPackageStartupMessages(library(\"googlesheets4\"))\nsuppressPackageStartupMessages(library(\"readr\"))\nsuppressPackageStartupMessages(library(\"gt\"))\nsuppressPackageStartupMessages(library(sf))\nsuppressPackageStartupMessages(library(rnaturalearth))\nsuppressPackageStartupMessages(library(rnaturalearthdata))\nsuppressPackageStartupMessages(library(forcats))"
+  },
+  {
+    "objectID": "index.html#gathering",
+    "href": "index.html#gathering",
+    "title": "BFSP 2025",
+    "section": "Gathering",
+    "text": "Gathering\nThis section downloads the data from a Google Sheet.\n\n\nCode\nif (!dir.exists('include/csv')) {\n  message(\"Creating missing `include/csv/`.\")\n  dir.create(\"include/csv\")\n}\n\noptions(gargle_oauth_email = Sys.getenv(\"GMAIL_SURVEY\"))\ngoogledrive::drive_auth()\ngoogledrive::drive_download(\n  \"bfsp-2025-registration\",\n  path = file.path(\"include/csv\", \"bfsp-2025-registrations.csv\"),\n  type = \"csv\",\n  overwrite = TRUE\n)\n\n\nReport the CSV as a data frame.\n\n\nCode\nbfsp_2025 &lt;- readr::read_csv(\"include/csv/bfsp-2025-registrations.csv\", show_col_types = FALSE)"
+  },
+  {
+    "objectID": "index.html#visualize",
+    "href": "index.html#visualize",
+    "title": "BFSP 2025",
+    "section": "Visualize",
+    "text": "Visualize\n\nSummary\nAs of 2025-09-06, we have n=392 registrations from n=24 U.S. states or countries.\nOf these, n=172 or 44% are from Pennsylvania.\nWe have attendees travelling from Hawaii, England, and Canada.\n\nBar chartTable\n\n\n\n\nCode\nbfsp_2025 |&gt;\n  select(region, n) |&gt;\n  mutate(region = fct_reorder(region, n)) |&gt;\n  ggplot() +\n  aes(x = region, y = n) +\n  geom_col() +\n  ylab(\"\") +\n  coord_flip()\n\n\n\n\n\n\n\n\n\n\n\n\n\nCode\nbfsp_2025 |&gt;\n  select(region, n) |&gt;\n  arrange(desc(n)) |&gt;\n  gt() |&gt;\n  gt::tab_header(\"BFSP 2025 Registrations\")\n\n\n\n\n\n\n\n\nBFSP 2025 Registrations\n\n\nregion\nn\n\n\n\n\nPennsylvania\n172\n\n\nNew Jersey\n43\n\n\nNew York\n30\n\n\nMaryland\n28\n\n\nOhio\n23\n\n\nConnecticut\n15\n\n\nMassachusetts\n14\n\n\nIllinois\n12\n\n\nVirginia\n12\n\n\nMichigan\n11\n\n\nDistrict of Columbia\n8\n\n\nGeorgia\n3\n\n\nIndiana\n3\n\n\nNorth Carolina\n3\n\n\nCalifornia\n2\n\n\nDelaware\n2\n\n\nFlorida\n2\n\n\nRhode Island\n2\n\n\nVermont\n2\n\n\nEngland\n1\n\n\nCanada\n1\n\n\nHawaii\n1\n\n\nMississippi\n1\n\n\nWashington\n1\n\n\n\n\n\n\n\n\n\n\n\n\nMap\n\n\nCode\n# Get states/provinces polygons\nstates &lt;- ne_states(country = c(\"united states of america\"), returnclass = \"sf\")\n# Simplify names for matching\nstates$region &lt;- states$name\nmap_data &lt;- states %&gt;%\n  left_join(bfsp_2025, by = \"region\")\n\n\n\n\nCode\nggplot(map_data) +\n  geom_sf(aes(fill = n), color = \"white\") +\n  scale_fill_viridis_c(option = \"plasma\", na.value = \"gray90\") +\n  theme_minimal() +\n  xlim(-125, -65) +\n  ylim(25, 50) +\n  theme(legend.position = \"none\") +\n  labs(title = \"BFSP Attendance by State\",\n       fill = \"Number of Attendees\")\n\n\n\n\n\nU.S. States where BFSP 2025 attendees are traveling from. Hawaii is omitted for space reasons."
+  }
+]

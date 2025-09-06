@@ -65,6 +65,8 @@ As of 2025-09-06, we have *n*=`r (n_regis <- sum(bfsp_2025$n))` registrations fr
 
 Of these, *n*=`r (n_pa <- bfsp_2025$n[bfsp_2025$abbrev == "pa"])` or `r round(n_pa/n_regis * 100, digits = 0)`% are from Pennsylvania.
 
+We have attendees travelling from Hawaii, England, and Canada. 
+
 ::: {.panel-tabset}
 
 ## Bar chart
