@@ -50,12 +50,11 @@ googledrive::drive_download(
 )
 ```
 
-Report the CSV as a data frame.
+Re-import the CSV as a data frame.
 
 ```{r}
 bfsp_2025 <- readr::read_csv("include/csv/bfsp-2025-registrations.csv", show_col_types = FALSE)
 ```
-
 
 ## Visualize
 
@@ -65,20 +64,26 @@ As of 2025-09-06, we have *n*=`r (n_regis <- sum(bfsp_2025$n))` registrations fr
 
 Of these, *n*=`r (n_pa <- bfsp_2025$n[bfsp_2025$abbrev == "pa"])` or `r round(n_pa/n_regis * 100, digits = 0)`% are from Pennsylvania.
 
-We have attendees travelling from Hawaii, England, and Canada. 
+We have attendees travelling from Hawaii, England, and Canada.
+See the bar chart, table, and map below.
 
 ::: {.panel-tabset}
 
 ## Bar chart
 
 ```{r}
+bfsp_2025 <- bfsp_2025 |>
+  mutate(n_cat = cut(n,
+                     breaks = c(0, 10, 25, 50, 200)))
+
 bfsp_2025 |>
-  select(region, n) |>
+  select(region, n, n_cat) |>
   mutate(region = fct_reorder(region, n)) |>
   ggplot() +
-  aes(x = region, y = n) +
+  aes(x = region, y = n, fill = n_cat) +
   geom_col() +
   ylab("") +
+  theme(legend.position = "none") +
   coord_flip()
 ```
 
@@ -109,8 +114,8 @@ map_data <- states %>%
 #| label: bfsp-regist-map
 #| fig-cap: "U.S. States where BFSP 2025 attendees are traveling from. Hawaii is omitted for space reasons."
 ggplot(map_data) +
-  geom_sf(aes(fill = n), color = "white") +
-  scale_fill_viridis_c(option = "plasma", na.value = "gray90") +
+  geom_sf(aes(fill = n_cat), color = "white") +
+  #scale_fill_viridis_c(option = "plasma", na.value = "gray90") +
   theme_minimal() +
   xlim(-125, -65) +
   ylim(25, 50) +
